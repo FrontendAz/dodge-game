@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Dodge Pro Clean</title>
+
+<style>
+body {
+    margin: 0;
+    overflow: hidden;
+    background: #111;
+    font-family: Arial;
+    user-select: none;
+}
+
+/* PLAYER */
+#player {
+    width: 40px;
+    height: 40px;
+    background: lime;
+    position: absolute;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    transition: left 0.05s linear;
+}
+
+/* BLOCK */
+.block {
+    width: 40px;
+    height: 40px;
+    background: red;
+    position: absolute;
+    top: -40px;
+}
+
+/* COIN */
+.coin {
+    width: 25px;
+    height: 25px;
+    background: gold;
+    border-radius: 50%;
+    position: absolute;
+    top: -30px;
+}
+
+/* UI */
+#ui {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    color: white;
+    font-size: 18px;
+}
+
+#gameOver {
+    display: none;
+    position: absolute;
+    top: 40%;
+    left: 50%;
+    transform: translate(-50%,-50%);
+    color: white;
+    font-size: 40px;
+    text-align: center;
+}
+
+button {
+    padding: 10px;
+    margin-top: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="ui">
+Score: <span id="score">0</span><br>
+Coins: <span id="coins">0</span><br>
+High: <span id="high">0</span>
+</div>
+
+<div id="gameOver">
+GAME OVER<br>
+<button onclick="location.reload()">RESTART</button>
+</div>
+
+<div id="player"></div>
+
+<!-- SHOP -->
+<div style="position:absolute;bottom:10px;left:10px;">
+<button onclick="setSkin('lime')">Green</button>
+<button onclick="setSkin('blue')">Blue (10)</button>
+<button onclick="setSkin('red')">Red (20)</button>
+</div>
+
+<script>
+let player = document.getElementById("player");
+let scoreEl = document.getElementById("score");
+let coinEl = document.getElementById("coins");
+let highEl = document.getElementById("high");
+let gameOverEl = document.getElementById("gameOver");
+
+let x = window.innerWidth / 2;
+
+let score = 0;
+let coins = parseInt(localStorage.getItem("coins") || "0");
+let high = parseInt(localStorage.getItem("high") || "0");
+
+let gameOver = false;
+let speed = 4;
+
+coinEl.innerText = coins;
+highEl.innerText = high;
+
+/* MOVE */
+document.addEventListener("keydown", (e) => {
+    if (gameOver) return;
+
+    if (e.key === "ArrowLeft") x -= 25;
+    if (e.key === "ArrowRight") x += 25;
+
+    x = Math.max(0, Math.min(window.innerWidth - 40, x));
+    player.style.left = x + "px";
+});
+
+/* BLOCK */
+function createBlock() {
+    let block = document.createElement("div");
+    block.classList.add("block");
+    document.body.appendChild(block);
+
+    let bx = Math.random() * (window.innerWidth - 40);
+    let by = -40;
+
+    block.style.left = bx + "px";
+
+    function fall() {
+        if (gameOver) return;
+
+        by += speed;
+        block.style.top = by + "px";
+
+        let p = player.getBoundingClientRect();
+        let b = block.getBoundingClientRect();
+
+        if (
+            p.x < b.x + 40 &&
+            p.x + 40 > b.x &&
+            p.y < b.y + 40 &&
+            p.y + 40 > b.y
+        ) {
+            endGame();
+        }
+
+        if (by < window.innerHeight) {
+            requestAnimationFrame(fall);
+        } else {
+            block.remove();
+        }
+    }
+
+    fall();
+}
+
+/* COIN */
+function createCoin() {
+    let coin = document.createElement("div");
+    coin.classList.add("coin");
+    document.body.appendChild(coin);
+
+    let cx = Math.random() * (window.innerWidth - 25);
+    let cy = -30;
+
+    coin.style.left = cx + "px";
+
+    function fall() {
+        if (gameOver) return;
+
+        cy += speed;
+        coin.style.top = cy + "px";
+
+        let p = player.getBoundingClientRect();
+        let c = coin.getBoundingClientRect();
+
+        if (
+            p.x < c.x + 25 &&
+            p.x + 40 > c.x &&
+            p.y < c.y + 25 &&
+            p.y + 40 > c.y
+        ) {
+            coins++;
+            localStorage.setItem("coins", coins);
+            coinEl.innerText = coins;
+            coin.remove();
+            return;
+        }
+
+        if (cy < window.innerHeight) {
+            requestAnimationFrame(fall);
+        } else {
+            coin.remove();
+        }
+    }
+
+    fall();
+}
+
+/* SPAWN LOOP */
+setInterval(() => {
+    if (gameOver) return;
+
+    if (Math.random() < 0.7) createBlock();
+    else createCoin();
+
+    score++;
+    scoreEl.innerText = score;
+
+    if (score % 20 === 0) speed += 0.5;
+
+}, 800);
+
+/* GAME OVER */
+function endGame() {
+    gameOver = true;
+    gameOverEl.style.display = "block";
+
+    if (score > high) {
+        high = score;
+        localStorage.setItem("high", high);
+    }
+
+    highEl.innerText = high;
+}
+
+/* SHOP */
+function setSkin(color) {
+    if (color === "blue" && coins < 10) return;
+    if (color === "red" && coins < 20) return;
+
+    if (color === "blue") coins -= 10;
+    if (color === "red") coins -= 20;
+
+    localStorage.setItem("coins", coins);
+    coinEl.innerText = coins;
+
+    player.style.background = color;
+}
+</script>
+
+</body>
+</html>
